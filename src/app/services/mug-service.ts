@@ -1,95 +1,203 @@
 import { Injectable } from '@angular/core';
 import * as THREE from 'three';
-import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Mug3dObjectSchema, MugStateSchema } from '../../schemas/thee-objects';
-
+import { Mug3dObjectSchema, MugStateSchema, Sticker3dObjectSchema } from '../../schemas/thee-objects';
 
 @Injectable({
   providedIn: 'root',
 })
 export class MugService {
 
-public mugFactory = {
+  public mugFactory = {
 
- build(): Mug3dObjectSchema{
-  /* Mug group */
-  const mugState: MugStateSchema = {
-      printableLimits: {
-        minAngle: -Math.PI,
-        maxAngle: Math.PI,
-        minY: -0.7,
-        maxY: 0.7
-      },
-      mugDimensions: {
-        radiusTop: 1,
-        radiusBottom: 1,
-        height: 2,
-        radialSegments: 64,
-        heightSegments: 1,
-        openEnded: true,
-      },
-      color: 0xffffff
-  }
+    build(): Mug3dObjectSchema {
 
-  /* Base body */
-  const mugBodyGeometry = new THREE.CylinderGeometry(mugState.mugDimensions.radiusTop, mugState.mugDimensions.radiusBottom, mugState.mugDimensions.height, mugState.mugDimensions.radialSegments, mugState.mugDimensions.heightSegments,mugState.mugDimensions.openEnded);
-  const mugBody = new THREE.Mesh(
-    mugBodyGeometry,
-    new THREE.MeshStandardMaterial({ color: mugState.color })
-  );
+      /* ===================== STATE ===================== */
 
-  const CANECA_RAIO = mugBodyGeometry.parameters.radiusTop;
+      const mugState: MugStateSchema = {
+        printableLimits: {
+          minAngle: -Math.PI,
+          maxAngle: Math.PI,
+          minY: -0.7,
+          maxY: 0.7
+        },
+        mugDimensions: {
+          radiusTop: 1,
+          radiusBottom: 1,
+          height: 2,
+          radialSegments: 64,
+          heightSegments: 1,
+          openEnded: true
+        },
+        color: 0xffffff,
+        stickers: []
+      };
 
-  /* Printable area */
-  const PRINT_OFFSET = 0.002;
+      const {
+        radiusTop,
+        radiusBottom,
+        height,
+        radialSegments,
+        heightSegments
+      } = mugState.mugDimensions;
 
-  const printArea = new THREE.Mesh(
-    new THREE.CylinderGeometry(
-      CANECA_RAIO + PRINT_OFFSET,
-      CANECA_RAIO + PRINT_OFFSET,
-      1.4,
-      64,
-      1,
-      true
-    ),
-    new THREE.MeshStandardMaterial({ visible: false })
-  );
+      /* ===================== PARÂMETROS FÍSICOS ===================== */
 
+      const WALL_THICKNESS = 0.08;
 
-  /* Bottom */
-  const bottom = new THREE.Mesh(
-    new THREE.CircleGeometry(1, 64),
-    new THREE.MeshStandardMaterial({ color: 0xffffff })
-  );
-  bottom.rotation.x = -Math.PI / 2;
-  bottom.position.y = -1;
+      const innerRadiusTop = radiusTop - WALL_THICKNESS;
+      const innerRadiusBottom = radiusBottom - WALL_THICKNESS;
 
-  /* Handle */
-  const handle = new THREE.Mesh(
-    new THREE.TorusGeometry(0.6, 0.12, 16, 64),
-    new THREE.MeshStandardMaterial({ color: 0xffffff })
-  );
-  handle.position.set(1.1, 0, 0);
-  handle.rotation.z = Math.PI / 2;
+      /* ===================== MATERIAL ===================== */
 
+      const mugMaterial = new THREE.MeshPhysicalMaterial({
+        color: mugState.color,
+        roughness: 0.25,
+        metalness: 0.0,
+        clearcoat: 0.4,
+        clearcoatRoughness: 0.15
+      });
 
+      /* ===================== CORPO DA CANECA ===================== */
 
-const mug: Mug3dObjectSchema = {
-    state: mugState,
-   object: new THREE.Group()
+      const outerWall = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          radiusTop,
+          radiusBottom,
+          height,
+          radialSegments,
+          heightSegments,
+          true
+        ),
+        mugMaterial
+      );
+
+      const innerWallGeometry = new THREE.CylinderGeometry(
+        innerRadiusTop,
+        innerRadiusBottom,
+        height - WALL_THICKNESS,
+        radialSegments,
+        heightSegments,
+        true
+      );
+      innerWallGeometry.scale(-1, 1, 1);
+      const innerWall = new THREE.Mesh(innerWallGeometry, mugMaterial);
+
+      const bottomGeometry = new THREE.CylinderGeometry(
+        innerRadiusBottom,
+        radiusBottom,
+        WALL_THICKNESS,
+        radialSegments
+      );
+      bottomGeometry.translate(0, -height / 2 + WALL_THICKNESS / 2, 0);
+      const bottom = new THREE.Mesh(bottomGeometry, mugMaterial);
+
+      const topRimOuterGeometry = new THREE.RingGeometry(
+        innerRadiusTop,
+        radiusTop,
+        radialSegments
+      );
+      topRimOuterGeometry.rotateX(-Math.PI / 2);
+      topRimOuterGeometry.translate(0, height / 2, 0);
+      const topRimOuter = new THREE.Mesh(topRimOuterGeometry, mugMaterial);
+
+      const topRimInnerGeometry = new THREE.RingGeometry(
+        innerRadiusTop,
+        radiusTop,
+        radialSegments
+      );
+      topRimInnerGeometry.rotateX(Math.PI / 2);
+      topRimInnerGeometry.translate(0, height / 2, 0);
+      const topRimInner = new THREE.Mesh(topRimInnerGeometry, mugMaterial);
+
+      /* ===================== ÁREA DE IMPRESSÃO ===================== */
+
+      const PRINT_OFFSET = 0.002;
+      const printArea = new THREE.Mesh(
+        new THREE.CylinderGeometry(
+          radiusTop + PRINT_OFFSET,
+          radiusTop + PRINT_OFFSET,
+          1.4,
+          radialSegments,
+          1,
+          true
+        ),
+        new THREE.MeshStandardMaterial({ visible: false })
+      );
+
+      /* ===================== ALÇA OCA + SEM INVADIR A CANECA ===================== */
+      //TODO tirar parte interna da alça na caneca
+      const HANDLE_RADIUS = 0.6;      // raio do arco
+      const HANDLE_THICKNESS = 0.12;  // espessura externa
+      const HANDLE_WALL = 0.04;       // espessura da porcelana da alça
+      const HANDLE_GAP = 0.02;        // folga física entre alça e corpo
+
+      const handleOuterGeometry = new THREE.TorusGeometry(
+        HANDLE_RADIUS,
+        HANDLE_THICKNESS,
+        16,
+        64
+      );
+
+      const handleInnerGeometry = new THREE.TorusGeometry(
+        HANDLE_RADIUS,
+        HANDLE_THICKNESS - HANDLE_WALL,
+        16,
+        64
+      );
+
+      // Inverte as normais internas (cria o vazio)
+      handleInnerGeometry.scale(-1, 1, 1);
+
+      const handleOuter = new THREE.Mesh(handleOuterGeometry, mugMaterial);
+      const handleInner = new THREE.Mesh(handleInnerGeometry, mugMaterial);
+
+      const handleGroup = new THREE.Group();
+      handleGroup.add(handleOuter, handleInner);
+
+      /*
+        POSICIONAMENTO FÍSICO CORRETO:
+
+        raio externo da caneca
+        + espessura da parede
+        + espessura da alça
+        + folga
+
+        Isso garante que:
+        → a alça nunca cruza o volume interno
+      */
+      const handleOffset =
+        radiusTop +
+        HANDLE_THICKNESS +
+        HANDLE_GAP;
+
+      handleGroup.position.set(handleOffset, 0, 0);
+      handleGroup.rotation.z = Math.PI / 2;
+
+      /* ===================== GROUP FINAL ===================== */
+
+      const mugGroup = new THREE.Group();
+
+      mugGroup.add(
+        outerWall,
+        innerWall,
+        bottom,
+        topRimOuter,
+        topRimInner,
+        printArea,
+        handleGroup
+      );
+
+      const mug: Mug3dObjectSchema = {
+        state: mugState,
+        object: mugGroup
+      };
+
+      return mug;
+    },
+
+    addSticker(mug: Mug3dObjectSchema, sticker: Sticker3dObjectSchema) {
+      mug.state.stickers.push(sticker)
+      mug.object.add(sticker.object);
+    }
   };
-  mug.object.add(mugBody);
-  mug.object.add(printArea);
-  mug.object.add(bottom);
-  mug.object.add(handle);
-return mug;
-},
- addSticker(mug:Mug3dObjectSchema,stickerGroup:THREE.Group){
- mug.object.add(stickerGroup);}
 }
-
-}
-
-
-
-

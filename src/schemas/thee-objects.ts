@@ -13,7 +13,8 @@ radiusTop: number, radiusBottom: number, height: number, radialSegments: number,
 export interface MugStateSchema {
   mugDimensions: MugDimensionSchema,
   printableLimits:PrintableLimitsSchema
-  color: number
+  color: number,
+  stickers: Sticker3dObjectSchema[]
 }
 
 export interface Mug3dObjectSchema {

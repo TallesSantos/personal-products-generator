@@ -1,82 +1,79 @@
 import { Injectable } from "@angular/core";
 import * as THREE from 'three';
-import { Mug3dObjectSchema, Sticker3dObjectSchema, StickerStateSchema } from "../../schemas/thee-objects";
+import {
+  Mug3dObjectSchema,
+  Sticker3dObjectSchema,
+  StickerStateSchema
+} from "../../schemas/thee-objects";
 import { getDynamicAngleLimits, getDynamicYLimits } from "./utils/math-util";
-import { File } from "buffer";
-
 
 @Injectable({ providedIn: 'root' })
 export class StickerService {
 
- buildSticker(mug: Mug3dObjectSchema, file: File): Sticker3dObjectSchema {
+  buildSticker(mug: Mug3dObjectSchema, file: File): Sticker3dObjectSchema {
 
-  // 1. Cria estado do sticker
-  const state: StickerStateSchema = {
-    angle: 0,
-    width: Math.PI / 3,
-    y: 0,
-    height: 1.2
-  };
+    const state: StickerStateSchema = {
+      angle: 0,
+      width: Math.PI / 3,
+      y: 0,
+      height: 1.2
+    };
 
-  // 2. Cria geometria inicial (dummy)
-  const geometry = new THREE.CylinderGeometry(
-    mug.state.mugDimensions.radiusTop,
-    mug.state.mugDimensions.radiusTop,
-    state.height,
-    64,
-    1,
-    true,
-    state.angle - state.width / 2,
-    state.width
-  );
+    const geometry = new THREE.CylinderGeometry(
+      mug.state.mugDimensions.radiusTop,
+      mug.state.mugDimensions.radiusTop,
+      state.height,
+      64,
+      1,
+      true,
+      state.angle - state.width / 2,
+      state.width
+    );
 
-  // 3. Cria material SEM textura ainda
-  const material = new THREE.MeshStandardMaterial({
-    transparent: true,
-    depthWrite: false,
-    polygonOffset: true,
-    polygonOffsetFactor: -4,
-    side: THREE.DoubleSide
-  });
-
-  // 4. Cria mesh definitivo (nunca mais será trocado)
-  const mesh = new THREE.Mesh(geometry, material);
-
-  // 5. Cria o sticker de domínio
-  const sticker: Sticker3dObjectSchema = {
-    mug,
-    state,
-    object: mesh
-  };
-
-  // 6. Carrega a textura de forma assíncrona e aplica depois
-  this.applyTexture(sticker, file);
-
-  return sticker;
- }
-private applyTexture(sticker: Sticker3dObjectSchema, file: File): void {
-
-  const reader = new FileReader();
-  const loader = new THREE.TextureLoader();
-
-  reader.onload = () => {
-    loader.load(reader.result as string, (texture) => {
-      texture.colorSpace = THREE.SRGBColorSpace;
-
-      const material = sticker.object.material as THREE.MeshStandardMaterial;
-      material.map = texture;
-      material.needsUpdate = true;
+    const material = new THREE.MeshStandardMaterial({
+      transparent: true,
+      depthWrite: false,
+      polygonOffset: true,
+      polygonOffsetFactor: -4,
+      side: THREE.DoubleSide
     });
-  };
 
-  reader.readAsDataURL(file as Blob);
-}
+    const mesh = new THREE.Mesh(geometry, material);
+
+    const sticker: Sticker3dObjectSchema = {
+      mug,
+      state,
+      object: mesh
+    };
+
+    this.applyTexture(sticker, file);
+
+    return sticker;
+  }
+
+  private applyTexture(sticker: Sticker3dObjectSchema, file: File): void {
+
+    const reader = new FileReader();
+    const loader = new THREE.TextureLoader();
+
+    reader.onload = () => {
+      const url = reader.result as string;
+
+      loader.load(url, texture => {
+        texture.colorSpace = THREE.SRGBColorSpace;
+
+        const material = sticker.object.material as THREE.MeshStandardMaterial;
+        material.map = texture;
+        material.needsUpdate = true;
+      });
+    };
+
+    reader.readAsDataURL(file);
+  }
 
   rebuildSticker(sticker: Sticker3dObjectSchema): void {
 
-    const mug = sticker.mug;
-    const state = sticker.state;
-    const mesh = sticker.object;
+    const { mug, state, object: mesh } = sticker;
 
     const radius = mug.state.mugDimensions.radiusTop;
 
@@ -99,7 +96,6 @@ private applyTexture(sticker: Sticker3dObjectSchema, file: File): void {
       state.width
     );
 
-    // limpeza correta de GPU
     mesh.geometry.dispose();
     mesh.geometry = newGeometry;
 
