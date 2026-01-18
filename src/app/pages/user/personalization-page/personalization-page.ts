@@ -1,7 +1,7 @@
-import { Component, ElementRef, OnInit, ViewChild, PLATFORM_ID, Inject, AfterViewInit  } from '@angular/core';
-import { FisicalEngine } from '../../../services/fisical-engine';
-import { isPlatformBrowser } from '@angular/common';
-
+import { Component, OnInit } from '@angular/core';
+import { SceneService } from '../../../services/scene-service';
+import { MugService } from '../../../services/mug-service';
+import { StickerService } from '../../../services/sticker-service';
 
 @Component({
   selector: 'div[app-personalization-page]',
@@ -9,24 +9,13 @@ import { isPlatformBrowser } from '@angular/common';
   templateUrl: './personalization-page.html',
   styleUrl: './personalization-page.css',
 })
-export class PersonalizationPage implements OnInit, AfterViewInit {
+export class PersonalizationPage implements OnInit {
 
-  protected mugId = 'mug';
+  constructor(protected sceneService: SceneService, protected mugService: MugService, stickerService: StickerService){}
 
-  @ViewChild('renderCanvas', { static: true })
-  canvasRef!: ElementRef<HTMLCanvasElement>;
-
-  constructor(  @Inject(PLATFORM_ID) private platformId: object, protected fisicalEngine: FisicalEngine){}
-
-  ngAfterViewInit() {
-    if (!isPlatformBrowser(this.platformId)) return;
-
-    this.fisicalEngine.init(this.canvasRef.nativeElement);
-    this.fisicalEngine.createMug();
-  }
 
   ngOnInit(): void {
-    this.mug = this.fisicalEngine.createMug();
+    const mug = this.mugService.mugFactory.build();
+    this.sceneService.sceneFactory.build([mug.object]);
   }
-
 }
