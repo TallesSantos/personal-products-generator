@@ -29,7 +29,10 @@ export class MugService {
           openEnded: true
         },
         color: 0xffffff,
-        stickers: []
+        stickers: [],
+        editSticker: function (id, newState) {
+          this.stickers[id].rebuild(newState);
+        }
       };
 
       const {
@@ -199,5 +202,9 @@ export class MugService {
       mug.state.stickers.push(sticker)
       mug.object.add(sticker.object);
     }
+
+
   };
+
+
 }

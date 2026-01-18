@@ -12,7 +12,7 @@ import { isPlatformBrowser } from '@angular/common';
 import { SceneService } from '../../../services/scene-service';
 import { MugService } from '../../../services/mug-service';
 import { StickerService } from '../../../services/sticker-service';
-import { Mug3dObjectSchema } from '../../../../schemas/thee-objects';
+import { Mug3dObjectSchema, StickerStateSchema } from '../../../../schemas/thee-objects';
 
 @Component({
   selector: 'div[app-personalization-page]',
@@ -25,7 +25,7 @@ export class PersonalizationPage implements AfterViewInit {
   @ViewChild('canvas', { static: true })
   canvas!: ElementRef<HTMLCanvasElement>;
 
-  viewerScale = 100; // ← RESTAURADO
+  viewerScale = 100;
 
   private mug: Mug3dObjectSchema | null = null;
   private resizeObserver!: ResizeObserver;
@@ -78,4 +78,28 @@ export class PersonalizationPage implements AfterViewInit {
       sticker
     );
   }
+
+  updateStickerAngle(angle: number) {
+    const stickerState = this.mug!.state.stickers[0].state;
+    this.mug?.state.editSticker(0, { ...stickerState, angle });
+  }
+
+  updateStickerY(y: number) {
+    const stickerState = this.mug!.state.stickers[0].state;
+    this.mug?.state.editSticker(0, { ...stickerState, y });
+  }
+
+  updateStickerWidth(width: number) {
+    const stickerState = this.mug!.state.stickers[0].state;
+    this.mug?.state.editSticker(0, { ...stickerState, width });
+  }
+
+  updateStickerHeight(height: number) {
+    const stickerState = this.mug!.state.stickers[0].state;
+    this.mug?.state.editSticker(0, { ...stickerState, height });
+  }
+
+
+
+
 }

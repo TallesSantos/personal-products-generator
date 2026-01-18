@@ -10,6 +10,7 @@ import { getDynamicAngleLimits, getDynamicYLimits } from "./utils/math-util";
 @Injectable({ providedIn: 'root' })
 export class StickerService {
 
+
   buildSticker(mug: Mug3dObjectSchema, file: File): Sticker3dObjectSchema {
 
     const state: StickerStateSchema = {
@@ -43,7 +44,10 @@ export class StickerService {
     const sticker: Sticker3dObjectSchema = {
       mug,
       state,
-      object: mesh
+      object: mesh,
+      rebuild: (newState: StickerStateSchema) => {
+        this.rebuildSticker(mug, sticker, newState);
+      }
     };
 
     this.applyTexture(sticker, file);
@@ -71,35 +75,43 @@ export class StickerService {
     reader.readAsDataURL(file);
   }
 
-  rebuildSticker(sticker: Sticker3dObjectSchema): void {
-
-    const { mug, state, object: mesh } = sticker;
+  rebuildSticker(
+    mug: Mug3dObjectSchema,
+    sticker: Sticker3dObjectSchema,
+    newState: StickerStateSchema
+  ): void {
 
     const radius = mug.state.mugDimensions.radiusTop;
 
-    const aLim = getDynamicAngleLimits(state, mug.state.printableLimits);
-    const yLim = getDynamicYLimits(state, mug.state.printableLimits);
+    const aLim = getDynamicAngleLimits(newState, mug.state.printableLimits);
+    const yLim = getDynamicYLimits(newState, mug.state.printableLimits);
 
-    state.angle = THREE.MathUtils.clamp(state.angle, aLim.min, aLim.max);
-    state.y = THREE.MathUtils.clamp(state.y, yLim.min, yLim.max);
+    // 1. Clamp correto
+    newState.angle = THREE.MathUtils.clamp(newState.angle, aLim.min, aLim.max);
+    newState.y = THREE.MathUtils.clamp(newState.y, yLim.min, yLim.max);
 
-    const halfW = state.width / 2;
+    const halfW = newState.width / 2;
 
+    // 2. Geometria usa TAMANHO, não posição
     const newGeometry = new THREE.CylinderGeometry(
       radius,
       radius,
-      state.height,
+      newState.height,          // ← altura física correta
       64,
       1,
       true,
-      state.angle - halfW,
-      state.width
+      newState.angle - halfW,
+      newState.width
     );
 
-    mesh.geometry.dispose();
-    mesh.geometry = newGeometry;
+    // 3. Troca segura de geometria
+    sticker.object.geometry.dispose();
+    sticker.object.geometry = newGeometry;
 
-    mesh.position.set(0, state.y, 0);
-    mesh.updateMatrixWorld();
+    // 4. Posição é aplicada no mesh, não na geometria
+    sticker.object.position.set(0, newState.y, 0);
+
+    sticker.object.updateMatrixWorld();
   }
+
 }
