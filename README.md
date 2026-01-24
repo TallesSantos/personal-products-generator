@@ -56,7 +56,7 @@ ng serve
 http://localhost:4200
 
 ### Project Images
-![Project Screenshot](/public/image.png)
+![Project Screenshot](/public/image2.png)
 
 ## Versão em Português
 
@@ -111,4 +111,4 @@ ng serve
 http://localhost:4200
 
 ### Imagens do Projeto
-![Imagem do Projeto](/public/image.png)
+![Imagem do Projeto](/public/image2.png)
