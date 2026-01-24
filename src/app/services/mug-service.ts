@@ -17,8 +17,8 @@ export class MugService {
         printableLimits: {
           minAngle: -Math.PI + HANDLE_LIMIT,
           maxAngle: Math.PI - HANDLE_LIMIT,
-          minY: -0.2,
-          maxY: 0.2
+          minY: -0.8,
+          maxY: 0.8
         },
         mugDimensions: {
           radiusTop: 1,

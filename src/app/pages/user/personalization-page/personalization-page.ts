@@ -88,18 +88,4 @@ export class PersonalizationPage implements AfterViewInit {
     const stickerState = this.mug!.state.stickers[0].state;
     this.mug?.state.editSticker(0, { ...stickerState, y });
   }
-
-  updateStickerWidth(width: number) {
-    const stickerState = this.mug!.state.stickers[0].state;
-    this.mug?.state.editSticker(0, { ...stickerState, width });
-  }
-
-  updateStickerHeight(height: number) {
-    const stickerState = this.mug!.state.stickers[0].state;
-    this.mug?.state.editSticker(0, { ...stickerState, height });
-  }
-
-
-
-
 }
