@@ -114,4 +114,8 @@ export class StickerService {
     sticker.object.updateMatrixWorld();
   }
 
+  getDimensionsProperties(sticker: Sticker3dObjectSchema): StickerStateSchema {
+    return sticker.state
+  }
+
 }

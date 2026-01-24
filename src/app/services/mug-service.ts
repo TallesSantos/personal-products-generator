@@ -12,13 +12,13 @@ export class MugService {
     build(): Mug3dObjectSchema {
 
       /* ===================== STATE ===================== */
-
+      const HANDLE_LIMIT = 0.5
       const mugState: MugStateSchema = {
         printableLimits: {
-          minAngle: -Math.PI,
-          maxAngle: Math.PI,
-          minY: -0.7,
-          maxY: 0.7
+          minAngle: -Math.PI + HANDLE_LIMIT,
+          maxAngle: Math.PI - HANDLE_LIMIT,
+          minY: -0.2,
+          maxY: 0.2
         },
         mugDimensions: {
           radiusTop: 1,
@@ -173,8 +173,12 @@ export class MugService {
         HANDLE_THICKNESS +
         HANDLE_GAP;
 
-      handleGroup.position.set(handleOffset, 0, 0);
-      handleGroup.rotation.z = Math.PI / 2;
+      handleGroup.position.set(0, 0, -handleOffset);
+
+      // orientação correta de alça
+      handleGroup.rotation.x = Math.PI / 2;
+      // 2️⃣ deixa a alça em pé (vertical)
+      handleGroup.rotation.y = Math.PI / 2;
 
       /* ===================== GROUP FINAL ===================== */
 
@@ -205,6 +209,18 @@ export class MugService {
 
 
   };
+
+  getPrintableAngleLimits(mug: Mug3dObjectSchema): { min: number, max: number } {
+    const radius = mug.state.mugDimensions.radiusTop;
+    const arc = 0.05; // 5cm
+    const deltaAngle = arc / radius;
+
+    const handleAngle = 0; // alça
+    const min = -Math.PI;
+    const max = Math.PI - deltaAngle;
+
+    return { min, max };
+  }
 
 
 }
