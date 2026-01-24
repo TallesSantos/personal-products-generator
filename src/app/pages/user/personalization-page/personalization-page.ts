@@ -91,7 +91,7 @@ export class PersonalizationPage implements AfterViewInit {
 
   removeSticker(stickerIndex: number) {
     if (this.mug !== null) {
-      this.mug.state.stickers = { ...this.mug.state.stickers.filter((_, index) => index !== stickerIndex) };
+      this.mugService.mugFactory.removeSticker(this.mug, stickerIndex)
     }
 
   }
