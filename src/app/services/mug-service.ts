@@ -205,8 +205,33 @@ export class MugService {
     addSticker(mug: Mug3dObjectSchema, sticker: Sticker3dObjectSchema) {
       mug.state.stickers.push(sticker)
       mug.object.add(sticker.object);
-    }
+    },
 
+    removeSticker(mug: Mug3dObjectSchema, index: number) {
+      const sticker = mug.state.stickers[index];
+      if (!sticker) return;
+
+      // remove da cena
+      mug.object.remove(sticker.object);
+
+      // libera GPU
+      sticker.object.traverse((child: any) => {
+        if (child.geometry) {
+          child.geometry.dispose();
+        }
+
+        if (child.material) {
+          if (Array.isArray(child.material)) {
+            child.material.forEach((m: any) => m.dispose());
+          } else {
+            child.material.dispose();
+          }
+        }
+      });
+
+      // remove do estado
+      mug.state.stickers.splice(index, 1);
+    }
 
   };
 

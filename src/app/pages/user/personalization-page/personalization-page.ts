@@ -27,7 +27,7 @@ export class PersonalizationPage implements AfterViewInit {
 
   viewerScale = 100;
 
-  private mug: Mug3dObjectSchema | null = null;
+  protected mug: Mug3dObjectSchema | null = null;
   private resizeObserver!: ResizeObserver;
 
   constructor(
@@ -58,7 +58,7 @@ export class PersonalizationPage implements AfterViewInit {
     );
   }
 
-  onStickerSelected(event: Event): void {
+  addSticker(event: Event): void {
 
     if (!this.mug) return;
 
@@ -79,13 +79,20 @@ export class PersonalizationPage implements AfterViewInit {
     );
   }
 
-  updateStickerAngle(angle: number) {
+  updateStickerAngle(stickerIndex: number, angle: number) {
     const stickerState = this.mug!.state.stickers[0].state;
-    this.mug?.state.editSticker(0, { ...stickerState, angle });
+    this.mug?.state.editSticker(stickerIndex, { ...stickerState, angle });
   }
 
-  updateStickerY(y: number) {
+  updateStickerY(stickerIndex: number, y: number) {
     const stickerState = this.mug!.state.stickers[0].state;
-    this.mug?.state.editSticker(0, { ...stickerState, y });
+    this.mug?.state.editSticker(stickerIndex, { ...stickerState, y });
+  }
+
+  removeSticker(stickerIndex: number) {
+    if (this.mug !== null) {
+      this.mug.state.stickers = { ...this.mug.state.stickers.filter((_, index) => index !== stickerIndex) };
+    }
+
   }
 }

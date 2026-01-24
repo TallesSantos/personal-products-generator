@@ -72,3 +72,15 @@ canvas.viewer {
   display: flex;
   flex-direction: column;
 }
+
+.stickers__container {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sticker__container {
+  display: flex;
+  flex-direction: column;
+  background: cadetblue;
+}

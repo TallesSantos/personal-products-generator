@@ -25,6 +25,7 @@ export interface Mug3dObjectSchema {
 }
 
 export interface StickerStateSchema {
+  fileName: string,
   angle: number,
   width: number,
   y: number,

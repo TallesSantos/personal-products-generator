@@ -14,6 +14,7 @@ export class StickerService {
   buildSticker(mug: Mug3dObjectSchema, file: File): Sticker3dObjectSchema {
 
     const state: StickerStateSchema = {
+      fileName: file.name,
       angle: 0,
       width: Math.PI / 3,
       y: 0,

@@ -3,17 +3,10 @@
   <aside class="panel" id="ui">
     <div class="canvas__controls">
       <strong>Canvas layout</strong>
-
       <div>
-        <div>
-          Tamanho da visualização: {{ viewerScale }}%
-          <input type="range" min="40" max="100" step="1" [(ngModel)]="viewerScale" />
-        </div>
-        <div>
-          Cor do ambiente
-          <input type="color" (input)="sceneService.setEnvironmentColor($event.target.value)">
-        </div>
-        <div> cor do objeto
+
+
+        <div> Cor da caneca/xicara
           <input type="color" (input)="sceneService.setAmbientLightColor($event.target.value)">
         </div>
         <div>
@@ -25,19 +18,27 @@
 
     </div>
     <div class="mug__controls">
-      <strong>Mug layout</strong>
-      <strong>Adicionar estampa</strong>
-      <input type="file" accept="image/*" (change)="onStickerSelected($event)" />
+      <strong>Estampas: </strong>
+      <button type="button" (click)="fileInput.click()">
+        Adicionar estampa
+      </button>
+      <input type="file" #fileInput hidden accept="image/*" (change)="addSticker($event)" />
 
-      Arraste para mover<br />
-      Scroll para redimensionar
+      <div class="stickers__container"> <strong>Stickers:</strong>
+        @for (sticker of mug?.state?.stickers; track $index) {
+        <div class="sticker__container">
+          <strong>{{sticker.state.fileName}}</strong>
+          <div>X (giro):</div>
+          <input type="range" min="-3.14" max="3.14" step="0.01"
+            (input)="updateStickerAngle($index, $event.target.valueAsNumber)">
+          <div>Y:</div>
+          <input type="range" min="-0.98" max="0.98" step="0.01"
+            (input)="updateStickerY($index, $event.target.valueAsNumber)">
+          <input type="button" style="color: red;" value="Remover" (click)="removeSticker($index)" />
+        </div>
 
-      <div>X (giro):</div>
-      <input type="range" min="-3.14" max="3.14" step="0.01" (input)="updateStickerAngle($event.target.valueAsNumber)">
-
-      <div>Y:</div>
-      <input type="range" min="-0.98" max="0.98" step="0.01" (input)="updateStickerY($event.target.valueAsNumber)">
-
+        }
+      </div>
     </div>
 
   </aside>
