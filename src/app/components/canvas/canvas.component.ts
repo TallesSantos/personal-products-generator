@@ -11,8 +11,10 @@ import {
 } from '@angular/core';
 import { CommonModule, isPlatformBrowser } from '@angular/common';
 import { DrawingService } from '../../services/drawing.service';
-import { Point, DrawingState } from '../../../schemas/drawing.models';
+import { Point, DrawingState, Tool } from '../../../schemas/drawing.models';
 import { Subscription } from 'rxjs';
+
+const SHAPE_TOOLS: ReadonlySet<Tool> = new Set(['line', 'rect', 'circle', 'arrow']);
 
 type CanvasImage = {
   img: HTMLImageElement;
@@ -96,8 +98,16 @@ export class CanvasComponent implements AfterViewInit, OnDestroy {
     const preview = this.previewCanvasRef.nativeElement;
     const wrapper = this.wrapperRef.nativeElement;
 
-    canvas.width = preview.width = wrapper.clientWidth;
-    canvas.height = preview.height = wrapper.clientHeight;
+    // 🔥 usa a resolução real da tela para o traço não sair borrado/pixelado
+    const dpr = window.devicePixelRatio || 1;
+    const width = wrapper.clientWidth;
+    const height = wrapper.clientHeight;
+
+    canvas.width = preview.width = width * dpr;
+    canvas.height = preview.height = height * dpr;
+
+    this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    this.pCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   }
 
   private updateCursor(): void {
@@ -108,6 +118,19 @@ export class CanvasComponent implements AfterViewInit, OnDestroy {
   private getPoint(event: MouseEvent | TouchEvent): Point {
     const rect = this.mainCanvasRef.nativeElement.getBoundingClientRect();
     return this.drawingService.getEventPoint(event, rect);
+  }
+
+  private isShapeTool(tool: Tool): boolean {
+    return SHAPE_TOOLS.has(tool);
+  }
+
+  private applyBrushStyle(ctx: CanvasRenderingContext2D): void {
+    const { tool, color, size } = this.state;
+    ctx.strokeStyle = tool === 'eraser' ? '#ffffff' : color;
+    ctx.fillStyle = color;
+    ctx.lineWidth = tool === 'eraser' ? size * 3 : size;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
   }
 
   // =====================
@@ -149,6 +172,10 @@ export class CanvasComponent implements AfterViewInit, OnDestroy {
       this.mainCanvasRef.nativeElement.toDataURL()
     );
 
+    // 🔥 ferramentas de forma (linha/retângulo/elipse/seta) usam preview + commit
+    if (this.isShapeTool(this.state.tool)) return;
+
+    this.applyBrushStyle(this.ctx);
     this.ctx.beginPath();
     this.ctx.moveTo(point.x, point.y);
   }
@@ -170,6 +197,22 @@ export class CanvasComponent implements AfterViewInit, OnDestroy {
     // 🔥 DESENHO
     if (!this.drawing) return;
 
+    if (this.isShapeTool(this.state.tool)) {
+      const preview = this.previewCanvasRef.nativeElement;
+
+      this.drawingService.drawShape(
+        this.pCtx,
+        this.state.tool,
+        this.startPoint,
+        point,
+        this.state.color,
+        this.state.size,
+        this.state.fill,
+        { width: preview.clientWidth, height: preview.clientHeight }
+      );
+      return;
+    }
+
     this.ctx.lineTo(point.x, point.y);
     this.ctx.stroke();
 
@@ -185,6 +228,24 @@ export class CanvasComponent implements AfterViewInit, OnDestroy {
     if (!this.drawing) return;
 
     this.drawing = false;
+
+    if (this.isShapeTool(this.state.tool)) {
+      const point = this.getPoint(e);
+      const preview = this.previewCanvasRef.nativeElement;
+
+      // 🔥 aplica a forma final no canvas principal e limpa o preview
+      this.drawingService.drawShape(
+        this.ctx,
+        this.state.tool,
+        this.startPoint,
+        point,
+        this.state.color,
+        this.state.size,
+        this.state.fill
+      );
+
+      this.pCtx.clearRect(0, 0, preview.clientWidth, preview.clientHeight);
+    }
 
     // 🔥 salva estado base (sem imagens)
     this.baseImageData = this.ctx.getImageData(
@@ -274,8 +335,12 @@ export class CanvasComponent implements AfterViewInit, OnDestroy {
     img.src = prev;
 
     img.onload = () => {
-      this.ctx.clearRect(0, 0, this.getCanvas().width, this.getCanvas().height);
-      this.ctx.drawImage(img, 0, 0);
+      const canvas = this.getCanvas();
+
+      this.ctx.clearRect(0, 0, canvas.width, canvas.height);
+      // 🔥 a imagem salva tem o tamanho em pixels reais do canvas (com DPR);
+      // desenha no tamanho CSS para respeitar a escala aplicada ao contexto
+      this.ctx.drawImage(img, 0, 0, canvas.clientWidth, canvas.clientHeight);
 
       this.baseImageData = this.ctx.getImageData(
         0,
