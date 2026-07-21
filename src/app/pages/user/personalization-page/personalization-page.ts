@@ -4,7 +4,8 @@ import {
   ViewChild,
   ElementRef,
   Inject,
-  PLATFORM_ID
+  PLATFORM_ID,
+  OnInit
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { isPlatformBrowser } from '@angular/common';
@@ -13,14 +14,15 @@ import { SceneService } from '../../../services/scene-service';
 import { MugService } from '../../../services/mug-service';
 import { StickerService } from '../../../services/sticker-service';
 import { Mug3dObjectSchema, StickerStateSchema } from '../../../../schemas/thee-objects';
+import { DrawnScreenComponent } from '../../../components/drawn-screen/drawn-screen.component';
 
 @Component({
   selector: 'div[app-personalization-page]',
   templateUrl: './personalization-page.html',
   styleUrl: './personalization-page.css',
-  imports: [FormsModule],
+  imports: [FormsModule, DrawnScreenComponent],
 })
-export class PersonalizationPage implements AfterViewInit {
+export class PersonalizationPage implements AfterViewInit, OnInit {
 
   @ViewChild('canvas', { static: true })
   canvas!: ElementRef<HTMLCanvasElement>;
@@ -36,17 +38,20 @@ export class PersonalizationPage implements AfterViewInit {
     protected mugService: MugService,
     protected stickerService: StickerService
   ) { }
+  ngOnInit(): void {
+    this.mug = this.mugService.mugFactory.build();
+  }
 
   ngAfterViewInit(): void {
 
     if (!isPlatformBrowser(this.platformId)) return;
 
-    this.mug = this.mugService.mugFactory.build();
-
-    this.sceneService.init(
-      this.canvas.nativeElement,
-      [this.mug.object]
-    );
+    if (this.mug) {
+      this.sceneService.init(
+        this.canvas.nativeElement,
+        [this.mug.object]
+      );
+    }
 
     this.resizeObserver = new ResizeObserver(entries => {
       const rect = entries[0].contentRect;
@@ -56,6 +61,7 @@ export class PersonalizationPage implements AfterViewInit {
     this.resizeObserver.observe(
       this.canvas.nativeElement.parentElement!
     );
+
   }
 
   addSticker(event: Event): void {

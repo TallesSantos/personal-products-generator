@@ -1,0 +1,8 @@
+<div class="app-shell">
+
+  <app-toolbar (undo)="onUndo()" (clear)="onClear()" (download)="onDownload()"></app-toolbar>
+  ]<input type="file" (change)="onAddImage($event)" />
+
+  <app-canvas></app-canvas>
+
+</div>

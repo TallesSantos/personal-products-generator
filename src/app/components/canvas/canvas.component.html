@@ -1,0 +1,22 @@
+<div class="canvas-wrapper" #canvasWrapper
+  (mousemove)="onMouseMove($event)"
+  (mousedown)="onMouseDown($event)"
+  (mouseup)="onMouseUp($event)"
+  (mouseleave)="onMouseLeave($event)"
+  (touchstart)="onTouchStart($event)"
+  (touchmove)="onTouchMove($event)"
+  (touchend)="onTouchEnd($event)"
+  [style.cursor]="cursorStyle"
+>
+  <canvas #mainCanvas class="main-canvas"></canvas>
+  <canvas #previewCanvas class="preview-canvas"></canvas>
+
+  <div class="canvas-hint" *ngIf="false">Comece a desenhar...</div>
+</div>
+
+<div class="status-bar">
+  <span class="status-item">
+    <span class="status-dot"></span>
+    {{ mousePos.x }}, {{ mousePos.y }}px
+  </span>
+</div>

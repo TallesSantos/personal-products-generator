@@ -9,7 +9,7 @@ export class MugService {
 
   public mugFactory = {
 
-    build(): Mug3dObjectSchema {
+    build(canvas?: HTMLCanvasElement): Mug3dObjectSchema {
 
       /* ===================== STATE ===================== */
       const HANDLE_LIMIT = 0.5
@@ -112,27 +112,52 @@ export class MugService {
       topRimInnerGeometry.translate(0, height / 2, 0);
       const topRimInner = new THREE.Mesh(topRimInnerGeometry, mugMaterial);
 
-      /* ===================== ÁREA DE IMPRESSÃO ===================== */
+      /* ===================== ÁREA DE IMPRESSÃO (CORRIGIDA) ===================== */
 
-      const PRINT_OFFSET = 0.002;
+      const PRINT_OFFSET = 0.01;
+
+      const printableHeight =
+        mugState.printableLimits.maxY - mugState.printableLimits.minY;
+
+      // textura opcional (você pode setar depois também)
+      const texture = canvas ? new THREE.CanvasTexture(canvas) : null;
+
+      if (texture) {
+        texture.wrapS = THREE.RepeatWrapping;
+        texture.wrapT = THREE.ClampToEdgeWrapping;
+      }
+
+      const printMaterial = new THREE.MeshBasicMaterial({
+        transparent: true,
+        side: THREE.DoubleSide
+      });
+
       const printArea = new THREE.Mesh(
         new THREE.CylinderGeometry(
           radiusTop + PRINT_OFFSET,
           radiusTop + PRINT_OFFSET,
-          1.4,
+          printableHeight,
           radialSegments,
           1,
           true
         ),
-        new THREE.MeshStandardMaterial({ visible: false })
+        printMaterial
       );
 
-      /* ===================== ALÇA OCA + SEM INVADIR A CANECA ===================== */
-      //TODO tirar parte interna da alça na caneca
-      const HANDLE_RADIUS = 0.6;      // raio do arco
-      const HANDLE_THICKNESS = 0.12;  // espessura externa
-      const HANDLE_WALL = 0.04;       // espessura da porcelana da alça
-      const HANDLE_GAP = 0.02;        // folga física entre alça e corpo
+      // posiciona corretamente na altura da área imprimível
+      const centerY =
+        (mugState.printableLimits.minY + mugState.printableLimits.maxY) / 2;
+
+      printArea.position.y = centerY;
+
+      // 🔥 guarda referência para uso externo
+      printArea.name = 'PRINT_AREA';
+      /* ===================== ALÇA ===================== */
+
+      const HANDLE_RADIUS = 0.6;
+      const HANDLE_THICKNESS = 0.12;
+      const HANDLE_WALL = 0.04;
+      const HANDLE_GAP = 0.02;
 
       const handleOuterGeometry = new THREE.TorusGeometry(
         HANDLE_RADIUS,
@@ -148,7 +173,6 @@ export class MugService {
         64
       );
 
-      // Inverte as normais internas (cria o vazio)
       handleInnerGeometry.scale(-1, 1, 1);
 
       const handleOuter = new THREE.Mesh(handleOuterGeometry, mugMaterial);
@@ -157,27 +181,13 @@ export class MugService {
       const handleGroup = new THREE.Group();
       handleGroup.add(handleOuter, handleInner);
 
-      /*
-        POSICIONAMENTO FÍSICO CORRETO:
-
-        raio externo da caneca
-        + espessura da parede
-        + espessura da alça
-        + folga
-
-        Isso garante que:
-        → a alça nunca cruza o volume interno
-      */
       const handleOffset =
         radiusTop +
         HANDLE_THICKNESS +
         HANDLE_GAP;
 
       handleGroup.position.set(0, 0, -handleOffset);
-
-      // orientação correta de alça
       handleGroup.rotation.x = Math.PI / 2;
-      // 2️⃣ deixa a alça em pé (vertical)
       handleGroup.rotation.y = Math.PI / 2;
 
       /* ===================== GROUP FINAL ===================== */
@@ -211,15 +221,10 @@ export class MugService {
       const sticker = mug.state.stickers[index];
       if (!sticker) return;
 
-      // remove da cena
       mug.object.remove(sticker.object);
 
-      // libera GPU
       sticker.object.traverse((child: any) => {
-        if (child.geometry) {
-          child.geometry.dispose();
-        }
-
+        if (child.geometry) child.geometry.dispose();
         if (child.material) {
           if (Array.isArray(child.material)) {
             child.material.forEach((m: any) => m.dispose());
@@ -229,18 +234,35 @@ export class MugService {
         }
       });
 
-      // remove do estado
       mug.state.stickers.splice(index, 1);
     }
 
   };
 
+  setPrintTexture(mug: Mug3dObjectSchema, texture: THREE.CanvasTexture) {
+    if (!mug || !texture) return;
+
+    let found = false;
+
+    mug.object.traverse((obj: any) => {
+      if (obj.type === 'Mesh' && obj.name === 'PRINT_AREA') {
+        found = true;
+
+        obj.material.map = texture;
+        obj.material.needsUpdate = true;
+      }
+    });
+
+    if (!found) {
+      console.error('❌ PRINT AREA NÃO ENCONTRADA', mug.object);
+    }
+  }
+
   getPrintableAngleLimits(mug: Mug3dObjectSchema): { min: number, max: number } {
     const radius = mug.state.mugDimensions.radiusTop;
-    const arc = 0.05; // 5cm
+    const arc = 0.05;
     const deltaAngle = arc / radius;
 
-    const handleAngle = 0; // alça
     const min = -Math.PI;
     const max = Math.PI - deltaAngle;
 

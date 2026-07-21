@@ -1,0 +1,164 @@
+<nav class="toolbar" *ngIf="state$ | async as state">
+
+  <!-- Ferramentas -->
+  <div class="tool-group">
+    <span class="group-label">Ferramenta</span>
+    <div class="tool-row">
+      <button
+        *ngFor="let t of tools"
+        class="tool-btn"
+        [class.active]="state.tool === t.id"
+        [title]="t.label"
+        (click)="selectTool(t.id)"
+      >
+        <ng-container [ngSwitch]="t.icon">
+
+          <svg *ngSwitchCase="'pen'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M2 14L5 11L12 4L12.5 3.5C13 3 13 2 12.5 1.5S11 1 10.5 1.5L10 2L3 9L2 14Z"/>
+            <path d="M10 2L14 6"/>
+          </svg>
+
+          <svg *ngSwitchCase="'line'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <line x1="2" y1="14" x2="14" y2="2"/>
+          </svg>
+
+          <svg *ngSwitchCase="'rect'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <rect x="2" y="4" width="12" height="9" rx="1"/>
+          </svg>
+
+          <svg *ngSwitchCase="'circle'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <ellipse cx="8" cy="8" rx="6" ry="5"/>
+          </svg>
+
+          <svg *ngSwitchCase="'arrow'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <line x1="2" y1="14" x2="13" y2="3"/>
+            <polyline points="7,3 13,3 13,9"/>
+          </svg>
+
+          <svg *ngSwitchCase="'text'" viewBox="0 0 16 16">
+            <text x="4" y="13" font-size="11" font-weight="bold" fill="currentColor">T</text>
+          </svg>
+
+          <svg *ngSwitchCase="'eraser'" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M2 12L8 3L14 8L8 14H2Z"/>
+            <line x1="5.5" y1="13" x2="14" y2="13"/>
+          </svg>
+
+        </ng-container>
+      </button>
+    </div>
+  </div>
+
+  <div class="separator"></div>
+
+  <!-- Tamanho -->
+  <div class="tool-group">
+    <span class="group-label">Tamanho</span>
+    <div class="tool-row">
+      <button
+        *ngFor="let s of sizes"
+        class="size-btn"
+        [class.active]="state.size === s"
+        (click)="selectSize(s)"
+      >
+        {{ sizeLabels[s] }}
+      </button>
+    </div>
+  </div>
+
+  <div class="separator"></div>
+
+  <!-- Cores -->
+  <div class="tool-group">
+    <span class="group-label">Cor</span>
+    <div class="tool-row color-row">
+      <button
+        *ngFor="let c of presetColors"
+        class="color-swatch"
+        [class.active]="state.color === c"
+        [style.background]="c"
+        [title]="c"
+        (click)="selectColor(c)"
+      ></button>
+      <input
+        type="color"
+        class="color-picker"
+        [value]="state.color"
+        (input)="onColorInput($event)"
+        title="Cor personalizada"
+      />
+    </div>
+  </div>
+
+  <div class="separator"></div>
+
+  <!-- Preenchimento -->
+  <div class="tool-group">
+    <span class="group-label">Fundo</span>
+    <div class="tool-row">
+      <button class="tool-btn" [class.active]="!state.fill" title="Sem preenchimento" (click)="toggleFill(false)">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <rect x="3" y="3" width="10" height="10" rx="1"/>
+        </svg>
+      </button>
+      <button class="tool-btn" [class.active]="state.fill" title="Com preenchimento" (click)="toggleFill(true)">
+        <svg viewBox="0 0 16 16">
+          <rect x="3" y="3" width="10" height="10" rx="1" fill="currentColor" opacity="0.6" stroke="currentColor" stroke-width="1.5"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Fonte — só aparece quando ferramenta Texto está ativa -->
+  <ng-container *ngIf="state.tool === 'text'">
+    <div class="separator"></div>
+    <div class="tool-group font-group">
+      <span class="group-label">Fonte</span>
+      <div class="font-select-wrapper">
+        <select class="font-select" (change)="selectFont($event)">
+          <option
+            *ngFor="let f of availableFonts"
+            [value]="f.value"
+            [selected]="state.font === f.value"
+          >
+            {{ f.label }}
+          </option>
+        </select>
+        <div class="font-preview" [style.font-family]="state.font">
+          Abc 123
+        </div>
+      </div>
+    </div>
+  </ng-container>
+
+  <div class="separator"></div>
+
+  <!-- Ações -->
+  <div class="tool-group">
+    <span class="group-label">Ações</span>
+    <div class="tool-row">
+      <button class="tool-btn" title="Desfazer (Ctrl+Z)" (click)="undo.emit()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M3 8C3 5.2 5.2 3 8 3C10.8 3 13 5.2 13 8S10.8 13 8 13"/>
+          <polyline points="3,4 3,8 7,8"/>
+        </svg>
+      </button>
+      <button class="tool-btn danger" title="Limpar tudo (Del)" (click)="clear.emit()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <polyline points="3,5 13,5"/>
+          <path d="M5 5V3h6v2"/>
+          <rect x="4" y="5" width="8" height="9" rx="1"/>
+          <line x1="6.5" y1="8" x2="6.5" y2="11"/>
+          <line x1="9.5" y1="8" x2="9.5" y2="11"/>
+        </svg>
+      </button>
+      <button class="tool-btn" title="Exportar PNG" (click)="download.emit()">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+          <path d="M8 2V10M5 7L8 10L11 7"/>
+          <path d="M2 13H14"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+</nav>

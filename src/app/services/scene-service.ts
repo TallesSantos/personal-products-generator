@@ -38,7 +38,7 @@ export class SceneService {
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0xf0f0f0);
 
-     /* === LIGHT SYSTEM (REAL, CONTROLÁVEL) === */
+    /* === LIGHT SYSTEM (REAL, CONTROLÁVEL) === */
 
     // Luz base global (remove sombras duras)
     this.ambientLight = new THREE.AmbientLight(0xffffff, 0.8);
@@ -93,7 +93,7 @@ export class SceneService {
     this.renderer.setSize(width, height);
   }
 
-   /* ================= CONTROLES DE CENA ================= */
+  /* ================= CONTROLES DE CENA ================= */
 
   setEnvironmentColor(color: string) {
     if (!this.scene) return;
